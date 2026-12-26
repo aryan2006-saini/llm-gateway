@@ -145,7 +145,7 @@ The [optimization plan](docs/architecture/optimization-plan.md) records what was
 (cd console && npm test)
 ```
 
-The gateway tests run against a real `redis-server` with mocked providers. GitHub runs both suites on every push.
+The gateway tests run against a real `redis-server` with mocked providers. GitHub runs both suites on every push, and builds and tries the Docker setup.
 
 ## License
 

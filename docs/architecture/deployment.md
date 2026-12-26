@@ -28,6 +28,8 @@ Do not expose `/metrics` or `/readyz` to the internet: they need no key and reve
 
 The image has three stages: Node builds the console, uv installs the locked Python packages, and the final image contains only the results. It runs as an unprivileged user.
 
+GitHub builds it on every push (`.github/workflows/tests.yml`), starts the Compose stack, sends a request with and without a provider outage, checks the console, Prometheus and Grafana, and restarts the gateway and Redis to see that the budgets are kept. The image is not published.
+
 ## Configuration
 
 One YAML file, read once at startup from `GATEWAY_CONFIG`. A change needs a restart. Unknown keys and broken references stop the process with a message, so a typo cannot silently remove a limit.
@@ -104,7 +106,6 @@ A team's name is part of its Redis keys. Renaming a team gives it a fresh budget
 
 ## Not tested
 
-- **Docker was never run.** The development machine has none. The Dockerfile and the Compose file, including the console stage, were written carefully but not built.
 - Real providers. All tests and the demo use mocks that follow the public API formats.
 - Several replicas behind a real load balancer, and Redis failover. The limiter is tested with concurrent clients against one Redis.
-- Linux. Development and tests ran on macOS.
+- Docker outside CI, and on ARM.
