@@ -144,3 +144,7 @@ The [optimization plan](docs/architecture/optimization-plan.md) records what was
 ```
 
 The gateway tests run against a real `redis-server` with mocked providers.
+
+## License
+
+[MIT](LICENSE)
