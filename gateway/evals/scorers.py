@@ -274,7 +274,8 @@ def shorten(text: str, limit: int = 60) -> str:
 def _term(term: str) -> re.Pattern[str]:
     # Words of a term may be joined by a space, hyphen or underscore, or by nothing.
     words = [re.escape(w) for w in re.split(r"[\s_-]+", term) if w]
-    return re.compile(rf"(?<![\w.]){r'[\s_-]*'.join(words)}(?!\w|[.,]\d)")
+    joined = r"[\s_-]*".join(words)
+    return re.compile(rf"(?<![\w.]){joined}(?!\w|[.,]\d)")
 
 
 def mentions(text: str, term: str) -> bool:
