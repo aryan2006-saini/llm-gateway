@@ -5,13 +5,13 @@ RUN npm ci
 COPY console .
 RUN npm run build
 
-FROM ghcr.io/astral-sh/uv:0.14-python3.13-bookworm-slim AS build
+FROM ghcr.io/astral-sh/uv:0.14-python3.13-trixie-slim AS build
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 
-FROM python:3.13-slim-bookworm
+FROM python:3.13-slim-trixie
 WORKDIR /app
 RUN useradd --system --no-create-home gateway
 COPY --from=build /app/.venv .venv
