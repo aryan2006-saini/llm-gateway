@@ -1,5 +1,7 @@
 # LLM Gateway
 
+[![Tests](https://github.com/aryan2006-saini/llm-gateway/actions/workflows/tests.yml/badge.svg)](https://github.com/aryan2006-saini/llm-gateway/actions/workflows/tests.yml)
+
 One proxy that every LLM call runs through. Teams get their own key, monthly budget and rate limits. When a provider fails, the request moves to the next one.
 
 It speaks the OpenAI chat completions API, so an existing OpenAI SDK only needs a new `base_url` and key.
@@ -143,7 +145,7 @@ The [optimization plan](docs/architecture/optimization-plan.md) records what was
 (cd console && npm test)
 ```
 
-The gateway tests run against a real `redis-server` with mocked providers.
+The gateway tests run against a real `redis-server` with mocked providers. GitHub runs both suites on every push.
 
 ## License
 
