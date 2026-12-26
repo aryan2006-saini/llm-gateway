@@ -1,0 +1,366 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* Tailwind's own palette, radii and shadows are removed: a class exists only if a token does. */
+@theme {
+  --color-*: initial;
+  --color-white: oklch(1 0 0);
+  --radius-*: initial;
+  --shadow-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+
+  /* The reader's own system font: San Francisco on Apple devices, and nothing to download. */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.125rem;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 2.5rem;
+
+  /* Corners are concentric: what sits inside a surface is rounder by as much as it is set in. */
+  --radius-marker: 4px;
+  --radius-control: 12px;
+  --radius-surface: 22px;
+  --radius-overlay: 28px;
+}
+
+@theme inline {
+  --color-panel: var(--panel);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-selected: var(--surface-selected);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --color-accent: var(--accent);
+  --color-chip: var(--glass-chip);
+  --color-selected: var(--selected);
+  --color-track: var(--track);
+  --color-scrim: var(--scrim);
+
+  --color-signal-clear: var(--signal-clear);
+  --color-signal-caution: var(--signal-caution);
+  --color-signal-stop: var(--signal-stop);
+  --color-signal-off: var(--signal-off);
+
+  --shadow-popover: var(--elevation-popover);
+  --shadow-sheet: var(--elevation-sheet);
+}
+
+/* True where a DataTable with `narrow` has too little room and shows its rows as a list. */
+@custom-variant table-list {
+  @container table-sm (width < 36rem) {
+    @slot;
+  }
+  @container table-md (width < 48rem) {
+    @slot;
+  }
+  @container table-lg (width < 60rem) {
+    @slot;
+  }
+  @container table-xl (width < 72rem) {
+    @slot;
+  }
+}
+
+/* A phone on its side: wide enough for columns, but with little height to spend. */
+@custom-variant short (@media (height < 30rem));
+
+/* The page's side margins: fluid, and never under a notch. */
+@utility page-x {
+  padding-left: max(var(--page-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--page-gutter), env(safe-area-inset-right));
+}
+
+/* Content may use a 2560 px screen. Running text keeps its own limit. */
+@utility page-width {
+  margin-inline: auto;
+  max-width: 160rem;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--rule);
+  }
+
+  html {
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+    /* The page keeps its width when a sheet locks scrolling. */
+    scrollbar-gutter: stable;
+    /* What takes focus must not end up under the sticky bars. */
+    scroll-padding-block: 5rem 6.5rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-variant-numeric: tabular-nums;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Headings take focus after navigation to announce the page, not to be operated. */
+  h1[tabindex='-1']:focus {
+    outline: none;
+  }
+
+  /* A CSS lock instead of Radix's, which injects a <style> the CSP refuses. */
+  html:has([data-scroll-lock]) {
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      animation-delay: 0ms !important;
+      transition-duration: 1ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /*
+   * Glass is for what floats over the page: the menu, the bars, the panel on the map. Content
+   * stands on solid surfaces. Never glass on glass.
+   */
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    box-shadow:
+      inset 0 0 0 1px var(--glass-edge),
+      var(--glass-shadow);
+
+    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+      background: var(--surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow:
+        inset 0 0 0 1px var(--rule-strong),
+        var(--glass-shadow);
+    }
+  }
+
+  .sheet[data-state='open'] {
+    animation: sheet-in 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  @keyframes sheet-in {
+    from {
+      transform: var(--sheet-from);
+    }
+  }
+
+  .sheet {
+    --sheet-from: translateY(2rem);
+
+    @variant sm {
+      --sheet-from: translateX(2rem);
+    }
+  }
+
+  /* The way of a call is drawn in the order in which it was taken. */
+  .route {
+    animation: route-in 260ms ease-out both;
+    animation-delay: calc(var(--turn) * 90ms);
+
+    > path {
+      stroke-dasharray: 1;
+      animation: route-draw 420ms cubic-bezier(0.4, 0, 0.2, 1) both;
+      animation-delay: calc(var(--turn) * 90ms);
+    }
+  }
+
+  @keyframes route-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes route-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+}
+
+/* StatGroup with `lines`, on phones: name at the left, figure at the right. */
+@variant max-sm {
+  .stat-lines {
+    display: block;
+
+    > div {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.75rem;
+      padding-block: 0.125rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    dd {
+      flex-flow: row-reverse wrap;
+      column-gap: 0.75rem;
+      margin: 0;
+    }
+  }
+}
+
+/* The list form of a DataTable. Unlayered, because it undoes utilities of the table form. */
+@variant table-list {
+  .data-table {
+    table,
+    tbody {
+      display: block;
+    }
+
+    table {
+      white-space: normal;
+    }
+
+    /* Out of sight but still read out as the column headers. */
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tbody > tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(8rem, 50% - 0.75rem), 1fr));
+      gap: 0.25rem 1.25rem;
+      height: auto;
+      padding: 0.75rem 1rem;
+    }
+
+    tbody > tr[aria-selected='true'] {
+      box-shadow: none;
+    }
+
+    tbody td {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      column-gap: 0.75rem;
+      width: auto;
+      min-width: 0;
+      max-width: none;
+      padding: 0;
+      box-shadow: none;
+      text-align: left;
+    }
+
+    /* The empty alternative keeps the label from being read out twice. */
+    tbody td::before {
+      content: attr(data-label);
+      content: attr(data-label) / '';
+      flex: none;
+      color: var(--ink-muted);
+    }
+
+    tbody td > div {
+      margin-left: auto;
+      text-align: right;
+    }
+
+    /* Where a line is long, the value stays beside its label. */
+    @container (width >= 30rem) {
+      tbody td {
+        justify-content: start;
+      }
+
+      tbody td > div {
+        margin-left: 0;
+        text-align: left;
+      }
+    }
+
+    td[data-slot] {
+      grid-column: 1 / -1;
+    }
+
+    td:is([data-slot='title'], [data-slot='aside']) {
+      grid-row: 1;
+      font-size: var(--text-base);
+      line-height: var(--text-base--line-height);
+
+      &::before {
+        content: none;
+      }
+    }
+
+    /* Enlarged text on a phone: one thing per line. */
+    @container (width < 14rem) {
+      tbody > tr {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      tbody td[data-slot] {
+        order: -1;
+        grid-row: auto;
+        grid-column: auto;
+        justify-content: start;
+      }
+
+      tbody td[data-slot] > div {
+        margin-left: 0;
+        text-align: left;
+      }
+    }
+
+    td[data-slot='title'] {
+      grid-column: 1 / -2;
+      font-weight: 600;
+
+      > div {
+        margin-left: 0;
+        text-align: left;
+      }
+    }
+
+    td[data-slot='aside'] {
+      grid-column: -2 / -1;
+      justify-content: end;
+      text-align: right;
+    }
+  }
+}

@@ -1,0 +1,200 @@
+/*
+ * Three levels. Primitives are raw values and are used only in this file.
+ * Semantic tokens name a role and change with the theme. Component tokens
+ * bind a role to a part. src/styles/tokens.test.ts checks contrast in both themes.
+ */
+
+:root {
+  /* Primitives: mist, a cool near-white */
+  --mist-0: oklch(1 0 0);
+  --mist-50: oklch(0.978 0.003 250);
+  --mist-100: oklch(0.958 0.004 250);
+  --mist-150: oklch(0.935 0.026 255);
+  --mist-200: oklch(0.905 0.006 250);
+  --mist-300: oklch(0.82 0.01 250);
+  --mist-500: oklch(0.57 0.018 250);
+  --mist-600: oklch(0.43 0.018 250);
+  --mist-900: oklch(0.205 0.012 255);
+
+  /* Primitives: night, the same room with the lights down */
+  --night-0: oklch(0.17 0.006 260);
+  --night-50: oklch(0.212 0.007 260);
+  --night-100: oklch(0.235 0.008 260);
+  --night-150: oklch(0.262 0.009 260);
+  --night-200: oklch(0.278 0.035 258);
+  --night-300: oklch(0.345 0.009 260);
+  --night-500: oklch(0.58 0.012 260);
+  --night-700: oklch(0.74 0.01 260);
+  --night-900: oklch(0.94 0.004 260);
+
+  /* Primitives: the blue of everything that can be pressed */
+  --azure-400: oklch(0.72 0.14 252);
+  --azure-600: oklch(0.52 0.19 259);
+  --azure-700: oklch(0.46 0.17 259);
+
+  /* Primitives: lamps, one step per theme */
+  --lamp-green-day: oklch(0.53 0.13 150);
+  --lamp-amber-day: oklch(0.61 0.128 73);
+  --lamp-red-day: oklch(0.54 0.19 27);
+  --lamp-green-night: oklch(0.74 0.15 150);
+  --lamp-amber-night: oklch(0.8 0.14 80);
+  --lamp-red-night: oklch(0.66 0.19 25);
+
+  /* Primitives: line colours, one step per theme. Order is part of the palette. */
+  --blue-day: oklch(0.62 0.2 265);
+  --claret-day: oklch(0.41 0.17 345);
+  --teal-day: oklch(0.6 0.102 205);
+  --indigo-day: oklch(0.4 0.2 290);
+  --brown-day: oklch(0.48 0.11 55);
+  --purple-day: oklch(0.55 0.2 315);
+  --blue-night: oklch(0.56 0.2 260);
+  --claret-night: oklch(0.7 0.2 345);
+  --teal-night: oklch(0.62 0.1 195);
+  --indigo-night: oklch(0.7 0.15 285);
+  --brown-night: oklch(0.61 0.1 55);
+  --purple-night: oklch(0.57 0.15 315);
+}
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  --panel: var(--mist-100);
+  --surface: var(--mist-0);
+  --surface-sunken: var(--mist-50);
+  --surface-hover: var(--mist-50);
+  --surface-selected: var(--mist-150);
+  --ink: var(--mist-900);
+  --ink-muted: var(--mist-600);
+  --rule: var(--mist-200);
+  --rule-strong: var(--mist-500);
+  --action: var(--azure-600);
+  --action-hover: var(--azure-700);
+  --on-action: var(--mist-0);
+  --accent: var(--azure-600);
+  --focus: var(--azure-600);
+
+  --signal-clear: var(--lamp-green-day);
+  --signal-caution: var(--lamp-amber-day);
+  --signal-stop: var(--lamp-red-day);
+  --signal-off: var(--mist-500);
+
+  --line-1: var(--blue-day);
+  --line-2: var(--claret-day);
+  --line-3: var(--teal-day);
+  --line-4: var(--indigo-day);
+  --line-5: var(--brown-day);
+  --line-6: var(--purple-day);
+  --line-none: var(--mist-500);
+
+  --track: var(--mist-300);
+  --scrim: oklch(0.2 0.012 255 / 0.28);
+  --elevation-popover: 0 4px 14px oklch(0.25 0.03 240 / 0.16);
+  --elevation-sheet: 0 10px 40px oklch(0.25 0.03 240 / 0.24);
+
+  /* Glass: only for what floats over the page. See index.css. */
+  --glass: oklch(1 0 0 / 0.68);
+  --glass-edge: oklch(1 0 0 / 0.8);
+  --glass-shadow: 0 10px 34px oklch(0.25 0.03 240 / 0.17);
+  --glass-press: oklch(1 0 0 / 0.6);
+  --glass-chip: oklch(1 0 0 / 0.9);
+  --selected: var(--mist-0);
+
+  --map-land: oklch(0.915 0.008 175);
+  --map-block: oklch(0.94 0.004 200);
+  --map-park: oklch(0.85 0.075 138);
+  --map-water: oklch(0.8 0.085 237);
+  --map-sand: oklch(0.905 0.07 90);
+  --map-road: oklch(1 0 0);
+  --map-idle: oklch(0.67 0.022 245);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --panel: var(--night-0);
+  --surface: var(--night-100);
+  --surface-sunken: var(--night-50);
+  --surface-hover: var(--night-150);
+  --surface-selected: var(--night-200);
+  --ink: var(--night-900);
+  --ink-muted: var(--night-700);
+  --rule: var(--night-300);
+  --rule-strong: var(--night-500);
+  --action: var(--azure-600);
+  --action-hover: var(--azure-700);
+  --on-action: var(--mist-0);
+  --accent: var(--azure-400);
+  --focus: var(--azure-400);
+
+  --signal-clear: var(--lamp-green-night);
+  --signal-caution: var(--lamp-amber-night);
+  --signal-stop: var(--lamp-red-night);
+  --signal-off: var(--night-500);
+
+  --line-1: var(--blue-night);
+  --line-2: var(--claret-night);
+  --line-3: var(--teal-night);
+  --line-4: var(--indigo-night);
+  --line-5: var(--brown-night);
+  --line-6: var(--purple-night);
+  --line-none: var(--night-500);
+
+  --track: var(--night-300);
+  --scrim: oklch(0.08 0.006 260 / 0.6);
+  --elevation-popover: 0 4px 14px oklch(0.08 0.006 260 / 0.6);
+  --elevation-sheet: 0 10px 40px oklch(0.08 0.006 260 / 0.7);
+
+  --glass: oklch(0.24 0.01 260 / 0.7);
+  --glass-edge: oklch(1 0 0 / 0.14);
+  --glass-shadow: 0 10px 34px oklch(0.08 0.006 260 / 0.5);
+  --glass-press: oklch(1 0 0 / 0.1);
+  --glass-chip: oklch(0.2 0.008 260 / 0.88);
+  --selected: oklch(0.42 0.012 260);
+
+  --map-land: oklch(0.25 0.008 230);
+  --map-block: oklch(0.275 0.008 230);
+  --map-park: oklch(0.3 0.04 150);
+  --map-water: oklch(0.3 0.05 245);
+  --map-sand: oklch(0.3 0.025 85);
+  --map-road: oklch(0.37 0.01 240);
+  --map-idle: oklch(0.6 0.018 245);
+}
+
+/* Places on the map. White icons stand on them, so they are the same in both themes. */
+:root {
+  --place-app: oklch(0.45 0.19 282);
+  --place-gateway: var(--azure-600);
+  --place-store: oklch(0.52 0.14 42);
+  --place-idle: oklch(0.51 0.02 245);
+  --place-clear: oklch(0.5 0.12 152);
+  --place-stop: oklch(0.54 0.19 27);
+}
+
+/* Component tokens. Declared on every themed element so they follow its theme. */
+:root,
+[data-theme] {
+  --field-bg: var(--surface);
+  --field-border: var(--rule-strong);
+  --meter-groove: var(--rule);
+  --meter-fill: var(--accent);
+  --table-head-bg: var(--surface-sunken);
+  --table-row-hover: var(--surface-hover);
+  --table-row-selected: var(--surface-selected);
+  --tooltip-bg: var(--ink);
+  --tooltip-ink: var(--surface);
+
+  --control-height: 2.5rem;
+  --control-height-sm: 2rem;
+  --row-height: 2.75rem;
+  --page-gutter: clamp(1rem, 0.5rem + 1.6vw, 3rem);
+}
+
+@media (pointer: coarse) {
+  :root,
+  [data-theme] {
+    --control-height: 2.75rem;
+    --control-height-sm: 2.75rem;
+    --row-height: 2.75rem;
+  }
+}

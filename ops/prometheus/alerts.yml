@@ -1,0 +1,53 @@
+groups:
+  - name: llm-gateway
+    rules:
+      - alert: GatewayDown
+        expr: up{job="llm-gateway"} == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: Prometheus cannot scrape the LLM gateway
+
+      # An open circuit turns half-open for each probe, so look at the last minute, not this instant.
+      - alert: ProviderCircuitOpen
+        expr: max by (provider) (max_over_time(llm_gateway_circuit_state[1m])) == 2
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Circuit open for {{ $labels.provider }}, traffic is going to the next target"
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(llm_gateway_requests_total{status=~"5.."}[5m]))
+            / (sum(rate(llm_gateway_requests_total[5m])) > 0) > 0.05
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of requests fail with a 5xx"
+
+      # 5xx answers and not a single success: failover has nowhere left to go.
+      - alert: AllTargetsFailing
+        expr: |
+          sum by (model) (rate(llm_gateway_requests_total{status=~"5.."}[2m])) > 0
+            unless sum by (model) (rate(llm_gateway_requests_total{status=~"2.."}[2m])) > 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Every target of model {{ $labels.model }} is failing"
+
+      - alert: TeamBudgetOver80Percent
+        expr: |
+          max by (team) (llm_gateway_budget_spent_usd)
+            / (max by (team) (llm_gateway_budget_limit_usd) > 0) > 0.8
+        labels: {severity: warning}
+        annotations:
+          summary: "Team {{ $labels.team }} has used {{ $value | humanizePercentage }} of its budget"
+
+      - alert: HighP95Latency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (model, le) (rate(llm_gateway_request_duration_seconds_bucket[5m]))) > 30
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "p95 latency of model {{ $labels.model }} is {{ $value | humanizeDuration }}"

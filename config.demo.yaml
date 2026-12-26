@@ -1,0 +1,70 @@
+# Local demo: every provider is dev/mock_upstream.py, so no API keys are needed.
+# Used by dev/run.sh. For real providers start from config.example.yaml.
+redis_url: redis://127.0.0.1:6380/0
+default_max_tokens: 512
+admin_key_sha256: cce7a2cf1ae045989cfc914fb95a41526f167a838b3c7d33745143614abace7c # key: demo-admin, for the console
+
+routing:
+  retries_per_target: 1
+  backoff_seconds: 0.1
+  breaker_failures: 3
+  breaker_cooldown_seconds: 10
+
+providers:
+  openai:
+    type: openai
+    base_url: http://127.0.0.1:9100/openai/v1
+    api_key_env: null
+    timeout_seconds: 5
+  anthropic:
+    type: anthropic
+    base_url: http://127.0.0.1:9100/anthropic
+    api_key_env: null
+    timeout_seconds: 5
+  ollama:
+    type: ollama
+    base_url: http://127.0.0.1:9100/ollama
+    api_key_env: null
+    timeout_seconds: 5
+
+# Targets are tried in order. Models and prices are made up, so nobody takes a demo score for a real one.
+models:
+  fast:
+    - {provider: openai, model: mock-mini, input_usd_per_mtok: 0.15, output_usd_per_mtok: 0.60}
+    - {provider: anthropic, model: mock-swift, input_usd_per_mtok: 1.00, output_usd_per_mtok: 5.00}
+    - {provider: ollama, model: mock-local, input_usd_per_mtok: 0.05, output_usd_per_mtok: 0.05}
+  smart:
+    - {provider: anthropic, model: mock-deep, input_usd_per_mtok: 3.00, output_usd_per_mtok: 15.00}
+    - {provider: openai, model: mock-pro, input_usd_per_mtok: 2.50, output_usd_per_mtok: 10.00}
+  local:
+    - {provider: ollama, model: mock-local, input_usd_per_mtok: 0.05, output_usd_per_mtok: 0.05}
+
+# The keys below are public demo values. Only their SHA-256 is stored:
+#   printf %s demo-search | shasum -a 256
+teams:
+  - name: search # key: demo-search. Healthy limits.
+    api_key_sha256: ec981bbad6e15352eb822af9546269f39107f4058cb51b68d9efb9c9964dbf6d
+    monthly_budget_usd: 25
+    requests_per_minute: 600
+    tokens_per_minute: 400000
+  - name: support # key: demo-support. Runs out of budget after two or three minutes of traffic.
+    api_key_sha256: 000bdb5e82644cece10760f442fb24856cd64333e041f2e23bef2bf924186fd3
+    monthly_budget_usd: 0.5
+    requests_per_minute: 300
+    tokens_per_minute: 200000
+  - name: evals # key: demo-evals. Pays for the runs of the evaluation lab.
+    api_key_sha256: 4923c4d55b58499ee09001c071b2a33075c6390c8a4c876aea13cb248c4d2ea5
+    monthly_budget_usd: 10
+    requests_per_minute: 1200
+    tokens_per_minute: 1000000
+  - name: research # key: demo-research. Hits its request limit quickly.
+    api_key_sha256: 6fbc946c84777d9988b8363f14000133f1850b53daace8347237b8f63a7b3e0e
+    monthly_budget_usd: 5
+    requests_per_minute: 10
+    tokens_per_minute: 100000
+
+# The evaluation lab. Its scores are made up here, because the providers are mocks.
+evals:
+  team: evals
+  simulated: true
+  concurrency: 8

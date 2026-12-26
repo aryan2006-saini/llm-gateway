@@ -1,0 +1,108 @@
+# Copy to config.yaml and adjust. Unknown keys are rejected at startup.
+
+redis_url: redis://localhost:6379/0 # the REDIS_URL environment variable overrides this
+
+# Output limit for requests that set none. Reasoning counts towards it, so a very low
+# value can use up the limit before any visible text is produced.
+default_max_tokens: 4096
+
+# Turns on the web console at /console/ and its read-only API at /admin. Whoever has the key
+# sees the usage of every team. Create it like a team key (see below), but use a different one.
+# admin_key_sha256: "put the SHA-256 of the admin key here"
+
+routing:
+  retries_per_target: 1 # extra tries on the same target before failing over
+  backoff_seconds: 0.2 # doubles with every retry, with jitter
+  breaker_failures: 5 # consecutive failures until a provider is skipped
+  breaker_cooldown_seconds: 30 # how long it is skipped before one probe request is let through
+
+# Keys are read from the environment variable named in api_key_env, never from this file.
+# A provider without a key is skipped, so you can start with only one of them.
+providers:
+  openai:
+    type: openai # also fits any server that speaks the OpenAI chat completions API
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    timeout_seconds: 60 # longest silence on the connection, not the length of the response
+  anthropic:
+    type: anthropic
+    base_url: https://api.anthropic.com
+    api_key_env: ANTHROPIC_API_KEY
+    timeout_seconds: 60
+  ollama:
+    type: ollama
+    base_url: http://localhost:11434
+    timeout_seconds: 300 # loading a local model can take a while
+
+# The names your applications use as `model`. Targets are tried from top to bottom.
+#
+# Prices are USD per million tokens and feed the budgets, so keep them current:
+#   https://developers.openai.com/api/docs/pricing
+#   https://platform.claude.com/docs/en/about-claude/pricing
+# Checked 2026-12-26. long_prompt prices apply to the whole call once the prompt is longer
+# than above_tokens. Cached input is counted at the full input price, so spend can be
+# overstated.
+models:
+  fast:
+    - provider: openai
+      model: gpt-6-luna
+      input_usd_per_mtok: 0.10
+      output_usd_per_mtok: 0.50
+      long_prompt: {above_tokens: 272000, input_usd_per_mtok: 0.20, output_usd_per_mtok: 0.75}
+    - provider: anthropic
+      model: claude-haiku-5-5
+      input_usd_per_mtok: 0.10
+      output_usd_per_mtok: 0.50
+      long_prompt: {above_tokens: 100000, input_usd_per_mtok: 0.50, output_usd_per_mtok: 2.50}
+    - provider: ollama # free; run `ollama pull qwen3:4b` first
+      model: qwen3:4b
+
+  smart:
+    # Newer gpt-6.x models do not accept tools through chat completions; gpt-6-sol does.
+    - provider: openai
+      model: gpt-6-sol
+      input_usd_per_mtok: 2.00
+      output_usd_per_mtok: 10.00
+      long_prompt: {above_tokens: 272000, input_usd_per_mtok: 4.00, output_usd_per_mtok: 15.00}
+    # Needs 30-day data retention. With zero data retention use claude-opus-5-5 (same price).
+    - provider: anthropic
+      model: claude-opus-5-6
+      input_usd_per_mtok: 4.00
+      output_usd_per_mtok: 20.00
+    - provider: ollama # `ollama pull qwen3:8b`
+      model: qwen3:8b
+
+  # Never leaves this machine.
+  local:
+    - provider: ollama
+      model: qwen3:8b
+
+# Each team authenticates with its own key. Only the SHA-256 of the key is stored here.
+# Create a key, hand it to the team, and put its hash below:
+#   KEY="sk-gw-$(openssl rand -hex 24)"; echo "$KEY"
+#   printf '%s' "$KEY" | shasum -a 256
+#
+# The hashes below are placeholders that match no key. Replace them.
+teams:
+  - name: product
+    api_key_sha256: "0000000000000000000000000000000000000000000000000000000000000001"
+    monthly_budget_usd: 200
+    requests_per_minute: 120
+    tokens_per_minute: 200000
+    models: ["*"]
+
+  - name: research
+    api_key_sha256: "0000000000000000000000000000000000000000000000000000000000000002"
+    monthly_budget_usd: 25
+    requests_per_minute: 20
+    tokens_per_minute: 50000
+    models: [fast, local]
+
+# The evaluation lab, on the Evals page of the console and in `python -m gateway.evals`. It
+# sends test cases to the models that `team` may use, at that team's expense, and stores the
+# answers to these test cases for 30 days. Needs admin_key_sha256. Give it a team of its own.
+# evals:
+#   team: evals
+#   concurrency: 4 # requests at a time
+#   max_repeats: 5
+#   max_budget_usd: 5 # the most that one run may be allowed to spend
