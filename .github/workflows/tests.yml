@@ -53,3 +53,60 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build # Checks the types first.
+
+  docker:
+    name: Docker image and Compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose build
+      - name: Start everything as the README says, without provider keys
+        run: docker compose up --wait --wait-timeout 120
+      - name: Start the gateway with the demo config and mock providers
+        env:
+          GATEWAY_CONFIG_FILE: ./config.demo.yaml
+        run: |
+          docker compose up --wait --wait-timeout 60 gateway
+          # The demo config expects the mocks at 127.0.0.1, so they share the gateway's network.
+          docker run -d --name mocks --network "container:$(docker compose ps -q gateway)" \
+            -v "$PWD/dev:/app/dev:ro" "$(docker inspect -f '{{.Image}}' "$(docker compose ps -q gateway)")" \
+            uvicorn dev.mock_upstream:app --host 127.0.0.1 --port 9100
+          timeout 30 sh -c 'until docker exec mocks python -c "import urllib.request as r; r.urlopen(\"http://127.0.0.1:9100/control\")" 2>/dev/null; do sleep 1; done'
+      - name: Send a request, then one during an outage
+        run: |
+          ask() {
+            curl -sS --fail-with-body -D headers "$URL/v1/chat/completions" -H "Authorization: Bearer demo-search" \
+              -H "Content-Type: application/json" -d '{"model": "fast", "messages": [{"role": "user", "content": "Hello"}]}'
+            echo; cat headers
+          }
+          ask
+          grep -qi '^x-gateway-provider: openai' headers
+          docker exec mocks python -c "import urllib.request as r; r.urlopen(r.Request('http://127.0.0.1:9100/control/openai', b'{\"mode\": \"error\"}', {'content-type': 'application/json'}))"
+          ask
+          grep -qi '^x-gateway-provider: anthropic' headers
+          grep -qi '^x-gateway-failed-providers: openai' headers
+      - name: Check the console, the user, Prometheus and Grafana
+        run: |
+          curl -fsS "$URL/readyz"; echo
+          page=$(curl -fsS "$URL/console/")
+          curl -fsS -o /dev/null "$URL$(grep -oE '/console/assets/[^"]+\.js' <<< "$page" | head -1)"
+          curl -fsS -o /dev/null -H "Authorization: Bearer demo-admin" "$URL/admin/state"
+          test "$(docker compose exec -T gateway id -un)" = gateway
+          timeout 60 sh -c 'until curl -fsS http://127.0.0.1:9090/api/v1/targets | grep -q "\"health\":\"up\""; do sleep 2; done'
+          timeout 60 sh -c 'until curl -fsS http://127.0.0.1:3000/api/search?type=dash-db | grep -q "\"title\""; do sleep 2; done'
+      - name: Stop cleanly and keep the budgets
+        env:
+          GATEWAY_CONFIG_FILE: ./config.demo.yaml
+        run: |
+          docker compose stop gateway redis
+          docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq gateway)" | tee /dev/stderr | grep -qxE '0|143'
+          docker compose up --wait --wait-timeout 60 gateway
+          curl -fsS -H "Authorization: Bearer demo-admin" "$URL/admin/state" |
+            jq -e '.teams[] | select(.name == "search") | .usage.spent_usd > 0'
+      - if: failure()
+        run: docker compose ps -a; docker compose logs --tail 60; docker logs mocks || true
